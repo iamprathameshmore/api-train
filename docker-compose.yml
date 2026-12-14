@@ -1,24 +1,23 @@
-version: "3.9"
-
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./Backend
     container_name: apitrain-backend
     ports:
       - "8000:8000"
     volumes:
-      - ./backend:/app
-      - ./models:/app/models
-      - ./data:/app/data
-    env_file:
-      - ./backend/.env
+      - ./Backend:/app
+      - ./Backend/models:/app/models
+      - ./Backend/data:/app/data
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./Frontend
     container_name: apitrain-frontend
     ports:
       - "5173:5173"
     volumes:
-      - ./frontend:/app
+      - ./Frontend:/app
+      - /app/node_modules
     depends_on:
       - backend
