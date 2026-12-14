@@ -1,9 +1,7 @@
 // src/routes/router.tsx
 import { createBrowserRouter } from "react-router-dom"
 
-import LoginForm from "@/app/auth/log-in"
-import SignupForm from "@/app/auth/sign-up"
-import OTPVerificationScreen from "@/app/auth/verification"
+import { LoginPage, SignupPage, VerificationPage } from "@/features/auth"
 import ApisPage from "@/app/dashboard/api/api-page"
 import InternalErrorPage from "@/app/error/internal-server-error-page"
 import NotFoundPage from "@/app/error/not-found-page"
@@ -53,15 +51,15 @@ const router = createBrowserRouter([
     children: [
       {
         path: ROUTES.LOGIN, // "/login"
-        element: <LoginForm />,
+        element: <LoginPage />,
       },
       {
         path: ROUTES.SIGNUP, // "/signup"
-        element: <SignupForm />,
+        element: <SignupPage />,
       },
       {
         path: ROUTES.VERIFY_OTP, // "/verify-otp"
-        element: <OTPVerificationScreen />,
+        element: <VerificationPage />,
       },
     ],
   },

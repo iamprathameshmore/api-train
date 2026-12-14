@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main, staging, develop]
+  pull_request:
+    branches: [main, staging, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · Python quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: Backend/requirements-dev.txt
+      - name: Install quality tools
+        run: python -m pip install --upgrade pip ruff==0.14.0
+      - name: Lint and format-check changed Python files
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE="origin/${{ github.base_ref }}"
+          elif git rev-parse HEAD^ >/dev/null 2>&1; then
+            BASE="HEAD^"
+          else
+            BASE=""
+          fi
+          if [[ -n "$BASE" ]]; then
+            mapfile -t FILES < <(git diff --name-only --diff-filter=ACMRT "$BASE"...HEAD -- 'Backend/**/*.py' 'Backend/*.py')
+          else
+            mapfile -t FILES < <(git ls-files 'Backend/**/*.py' 'Backend/*.py')
+          fi
+          if (( ${#FILES[@]} )); then
+            ruff check "${FILES[@]}"
+            ruff format --check "${FILES[@]}"
+          else
+            echo "No changed Python files to lint or format-check."
+          fi
+      - name: Compile backend
+        run: python -m compileall -q Backend/src
+
+  frontend:
+    name: Frontend · React quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Resolve changed frontend files
+        id: changed
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE="origin/${{ github.base_ref }}"
+          elif git rev-parse HEAD^ >/dev/null 2>&1; then
+            BASE="HEAD^"
+          else
+            BASE=""
+          fi
+          if [[ -n "$BASE" ]]; then
+            git diff --name-only --diff-filter=ACMRT "$BASE"...HEAD -- 'Frontend/src/**/*.ts' 'Frontend/src/**/*.tsx' > /tmp/frontend-files.txt
+          else
+            git ls-files 'Frontend/src/**/*.ts' 'Frontend/src/**/*.tsx' > /tmp/frontend-files.txt
+          fi
+          sed 's#^Frontend/##' /tmp/frontend-files.txt > /tmp/frontend-relative-files.txt
+          echo "count=$(wc -l < /tmp/frontend-relative-files.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - name: Lint changed frontend files
+        if: steps.changed.outputs.count != '0'
+        run: xargs -r pnpm exec eslint --max-warnings 0 < /tmp/frontend-relative-files.txt
+      - name: Format-check changed frontend files
+        if: steps.changed.outputs.count != '0'
+        run: xargs -r pnpm exec prettier --check < /tmp/frontend-relative-files.txt
+      - name: Type-check
+        run: pnpm run type-check
+      - name: Production build
+        run: pnpm run build
