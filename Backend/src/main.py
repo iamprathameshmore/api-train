@@ -1,24 +1,23 @@
-from dotenv import load_dotenv
-load_dotenv()
+import logging
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from src.database.database_config import init_db
 from apscheduler.schedulers.background import BackgroundScheduler
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
+
+from src.database.database_config import init_db
+from src.middleware.rate_limit_middleware import limiter
+from src.middleware.upload_size_middleware import LimitUploadSizeMiddleware
+from src.modules.auth.controller import authRouter
+from src.routes.api_routes import apiRouter
+from src.routes.health_routes import healthRouter
+from src.routes.payment_routes import paymentRouter
+from src.routes.user_routes import userRouter
 from src.scripts.cleanup import delete_uploads
 
-
-from src.routes.auth_routes import authRouter
-from src.routes.api_routes import apiRouter
-from src.routes.user_routes import userRouter
-from src.middleware.upload_size_middleware import LimitUploadSizeMiddleware
-from src.routes.health_routes import healthRouter
-from src.middleware.rate_limit_middleware import limiter
-from slowapi.errors import RateLimitExceeded
-from fastapi import Request
-from fastapi.responses import JSONResponse
-import logging
-from src.routes.payment_routes import paymentRouter
+load_dotenv()
 
 
 app = FastAPI(
@@ -32,27 +31,25 @@ app = FastAPI(
     },
 )
 
-# Setup CORS (must come after app = FastAPI(...))
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Replace with ["http://localhost:3000"] in production
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.add_middleware(LimitUploadSizeMiddleware)
 
-# Init DB on startup
+
 @app.on_event("startup")
 async def on_startup():
     await init_db()
 
-# Setup Scheduler
+
 scheduler = BackgroundScheduler()
 scheduler.add_job(delete_uploads, "cron", hour=0, minute=0)
 scheduler.start()
 
-# Include routes
 app.include_router(authRouter)
 app.include_router(userRouter)
 app.include_router(apiRouter)
@@ -61,6 +58,7 @@ app.include_router(paymentRouter)
 
 app.state.limiter = limiter
 
+
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     return JSONResponse(
@@ -68,11 +66,13 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
         content={"success": False, "message": "Rate limit exceeded."},
     )
 
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logging.error(f"Unhandled error: {exc}")
+    logging.error("Unhandled error: %s", exc)
     return JSONResponse(
         status_code=500,
         content={"success": False, "message": "Internal server error."},
