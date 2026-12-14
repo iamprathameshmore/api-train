@@ -42,7 +42,7 @@ export default function VerificationPage() {
       sessionStorage.setItem("accessToken", accessToken);
       clearEmail();
       toast.success("OTP verified successfully.");
-      navigate(ROUTES.USER_DASHBOARD.HOME);
+      navigate(ROUTES.USER_DASHBOARD.OVERVIEW);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "OTP verification failed");
     }
