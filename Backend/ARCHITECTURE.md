@@ -1,9 +1,9 @@
 # Backend architecture
 
-API Train is being aligned with the module-oriented architecture used by
-[imrabo/backend](https://github.com/imrabo/backend). This is an incremental
-migration: the existing `src/routes` endpoints remain the HTTP compatibility
-surface while new and migrated features use the module boundaries below.
+API Train is aligned incrementally with the module-oriented architecture used by
+[imrabo/backend](https://github.com/imrabo/backend). The authentication feature
+is the first migrated module. Existing non-auth routes remain in place until
+they can be migrated without changing endpoint contracts.
 
 ## Target structure
 
@@ -60,11 +60,13 @@ or a shared contract instead.
 1. Keep existing endpoint paths and response contracts stable.
 2. Move one feature at a time from `src/routes`, `src/services`,
    `src/model` and `src/dto` into `src/modules/<feature>`.
-3. Move reusable infrastructure into `src/common` only when it has multiple
+3. Keep a thin compatibility router in `src/routes` when older imports still
+   depend on the original route path.
+4. Move reusable infrastructure into `src/common` only when it has multiple
    consumers.
-4. Register each module router from `src/main.py`.
-5. Add unit tests for services and repository integration tests before removing
+5. Register each module router from `src/main.py`.
+6. Add unit tests for services and repository integration tests before removing
    the legacy route adapter.
-6. Do not combine the architecture migration with a database-engine migration.
+7. Do not combine the architecture migration with a database-engine migration.
 
 See `src/modules/README.md` for the feature template.
