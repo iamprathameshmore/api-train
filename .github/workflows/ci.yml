@@ -45,10 +45,8 @@ jobs:
             mapfile -t FILES < <(git ls-files 'Backend/**/*.py' 'Backend/*.py')
           fi
           if (( ${#FILES[@]} )); then
-            ruff check --fix "${FILES[@]}"
-            ruff format "${FILES[@]}"
-            cat Backend/src/main.py
-            cat Backend/src/modules/auth/controller.py
+            ruff check "${FILES[@]}"
+            ruff format --check "${FILES[@]}"
           else
             echo "No changed Python files to lint or format-check."
           fi
