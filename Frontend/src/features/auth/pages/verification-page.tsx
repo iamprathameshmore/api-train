@@ -34,8 +34,7 @@ export default function VerificationPage() {
 
     try {
       const response = await authService.verifyOtp({ email, otp });
-      const accessToken =
-        response.data?.data?.access_token ?? response.data?.access_token;
+      const accessToken = response.data?.data?.access_token ?? response.data?.access_token;
       if (typeof accessToken !== "string") {
         throw new Error("The server did not return an access token.");
       }
@@ -54,8 +53,7 @@ export default function VerificationPage() {
         <div className="text-center">
           <h2 className="text-2xl font-bold">Verify Your Account</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Enter the 6-digit code sent to{" "}
-            <span className="font-medium">{email}</span>
+            Enter the 6-digit code sent to <span className="font-medium">{email}</span>
           </p>
         </div>
         <InputOTP maxLength={6} value={otp} onChange={setOtp} className="mx-auto">
