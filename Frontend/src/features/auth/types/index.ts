@@ -1,5 +1,1 @@
-export type {
-  LoginInput,
-  SignupInput,
-  VerificationInput,
-} from "./auth.types";
+export type { LoginInput, SignupInput, VerificationInput } from "./auth.types";
