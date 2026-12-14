@@ -76,6 +76,7 @@ jobs:
       - name: Resolve changed frontend files
         id: changed
         shell: bash
+        working-directory: .
         run: |
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
             BASE="origin/${{ github.base_ref }}"
