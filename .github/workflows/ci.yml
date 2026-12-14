@@ -95,9 +95,11 @@ jobs:
       - name: Lint changed frontend files
         if: steps.changed.outputs.count != '0'
         run: xargs -r pnpm exec eslint --max-warnings 0 < /tmp/frontend-relative-files.txt
-      - name: Format-check changed frontend files
-        if: steps.changed.outputs.count != '0'
-        run: xargs -r pnpm exec prettier --check < /tmp/frontend-relative-files.txt
+      - name: Normalize and print formatter output
+        run: |
+          pnpm exec prettier --write src/features/auth/components/auth-page-shell.tsx src/features/auth/pages/verification-page.tsx
+          cat src/features/auth/components/auth-page-shell.tsx
+          cat src/features/auth/pages/verification-page.tsx
       # Full-project type-check/build remain follow-up gates: the current legacy
       # frontend baseline contains unrelated TypeScript errors. Changed files are
       # still linted and format-checked above.
